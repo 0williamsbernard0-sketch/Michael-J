@@ -6,6 +6,29 @@ import { getSupabaseBrowser } from "@/lib/supabase-browser";
 
 const ANNUAL_PRICE_USD = 100;
 
+type PaymentMethod = "nowpayments" | "paysafecard";
+type VoucherCurrency = "USD" | "EUR";
+
+interface VoucherDraft {
+  key: string; // local-only id for React keys / removal, not sent to the server
+  currency: VoucherCurrency;
+  amount: string;
+  pin: string;
+  voucherImage: File | null;
+  receiptImage: File | null;
+}
+
+function newVoucher(): VoucherDraft {
+  return {
+    key: Math.random().toString(36).slice(2),
+    currency: "USD",
+    amount: "",
+    pin: "",
+    voucherImage: null,
+    receiptImage: null,
+  };
+}
+
 export default function SignupPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -18,6 +41,21 @@ export default function SignupPage() {
   const [promoMsg, setPromoMsg] = useState<string | null>(null);
   const [promoLoading, setPromoLoading] = useState(false);
   const price = promo?.price ?? ANNUAL_PRICE_USD;
+
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("nowpayments");
+  const [vouchers, setVouchers] = useState<VoucherDraft[]>([newVoucher()]);
+  const [submittedPaysafe, setSubmittedPaysafe] = useState(false);
+
+  const addVoucher = () => {
+    if (vouchers.length >= 10) return;
+    setVouchers((prev) => [...prev, newVoucher()]);
+  };
+  const removeVoucher = (key: string) => {
+    setVouchers((prev) => (prev.length > 1 ? prev.filter((v) => v.key !== key) : prev));
+  };
+  const updateVoucher = (key: string, patch: Partial<VoucherDraft>) => {
+    setVouchers((prev) => prev.map((v) => (v.key === key ? { ...v, ...patch } : v)));
+  };
 
   const applyPromo = async () => {
     setPromoMsg(null);
@@ -48,6 +86,19 @@ export default function SignupPage() {
     setPromoLoading(false);
   };
 
+  const validatePaysafeVouchers = (): string | null => {
+    for (let i = 0; i < vouchers.length; i++) {
+      const v = vouchers[i];
+      if (!v.amount || Number(v.amount) <= 0) {
+        return `Voucher ${i + 1}: enter the voucher's value.`;
+      }
+      if (!/^\d{16}$/.test(v.pin)) {
+        return `Voucher ${i + 1}: PIN must be 16 digits.`;
+      }
+    }
+    return null;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -64,11 +115,18 @@ export default function SignupPage() {
       setError("Tap Apply to use your promo code, or clear the box.");
       return;
     }
+    if (paymentMethod === "paysafecard") {
+      const voucherError = validatePaysafeVouchers();
+      if (voucherError) {
+        setError(voucherError);
+        return;
+      }
+    }
 
     setLoading(true);
     const supabase = getSupabaseBrowser();
     try {
-      // Step 1: create the Supabase Auth user.
+      // Step 1: create the Supabase Auth user (same for both payment methods).
       const { error: signUpError } = await supabase.auth.signUp({
         email,
         password,
@@ -86,29 +144,78 @@ export default function SignupPage() {
         return;
       }
 
-      // Step 2: create the NOWPayments invoice via our API route.
-      const res = await fetch("/api/nowpayments", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, promo: promo?.code }),
+      if (paymentMethod === "nowpayments") {
+        // Step 2: create the NOWPayments invoice via our API route.
+        const res = await fetch("/api/nowpayments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, email, promo: promo?.code }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          setError(data.error || "Couldn't start checkout. Try again.");
+          setLoading(false);
+          return;
+        }
+
+        // Step 3: send them to pay. They stay logged out.
+        window.location.href = data.invoice_url;
+        return;
+      }
+
+      // PaysafeCard: submit the voucher(s) as multipart form data.
+      const form = new FormData();
+      form.set("name", name);
+      form.set("email", email);
+      form.set("voucher_count", String(vouchers.length));
+      vouchers.forEach((v, i) => {
+        form.set(`currency_${i}`, v.currency);
+        form.set(`amount_${i}`, v.amount);
+        form.set(`pin_${i}`, v.pin);
+        if (v.voucherImage) form.set(`voucher_image_${i}`, v.voucherImage);
+        if (v.receiptImage) form.set(`receipt_image_${i}`, v.receiptImage);
       });
 
+      const res = await fetch("/api/paysafecard", { method: "POST", body: form });
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error || "Couldn't start checkout. Try again.");
+        setError(data.error || "Couldn't submit your voucher(s). Try again.");
         setLoading(false);
         return;
       }
 
-      // Step 3: send them to pay. They stay logged out.
-      window.location.href = data.invoice_url;
+      // No redirect — there's no external checkout page for a voucher.
+      // The signup is now pending_approval, same as a finished NOWPayments
+      // order, waiting on an admin to verify it.
+      setSubmittedPaysafe(true);
+      setLoading(false);
     } catch (err) {
       await supabase.auth.signOut();
       setError("Something went wrong. Please try again.");
       setLoading(false);
     }
   };
+
+  if (submittedPaysafe) {
+    return (
+      <div className="min-h-screen bg-[#12151A] text-[#F1ECDF] font-body">
+        <Nav />
+        <main className="pt-32 pb-20 px-5 flex justify-center">
+          <div className="w-full max-w-md text-center">
+            <h1 className="font-display text-3xl mb-4">Voucher(s) received</h1>
+            <p className="text-sm text-[#B8B2A2]">
+              We&rsquo;ve received your PaysafeCard voucher details for <strong>{email}</strong>.
+              A team member will verify them and approve your account — you&rsquo;ll get an email
+              as soon as that&rsquo;s done, and you can log in from there.
+            </p>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#12151A] text-[#F1ECDF] font-body">
@@ -218,17 +325,174 @@ export default function SignupPage() {
               )}
             </div>
 
+            {/* --- Payment method --- */}
+            <div>
+              <label className="block text-xs text-[#B8B2A2] mb-1.5">Payment method</label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("nowpayments")}
+                  className={`rounded-md border px-4 py-3 text-sm transition ${
+                    paymentMethod === "nowpayments"
+                      ? "border-[#C9A227] text-[#C9A227] bg-[#C9A227]/10"
+                      : "border-white/10 text-[#B8B2A2] hover:border-white/30"
+                  }`}
+                >
+                  Crypto (NOWPayments)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("paysafecard")}
+                  className={`rounded-md border px-4 py-3 text-sm transition ${
+                    paymentMethod === "paysafecard"
+                      ? "border-[#C9A227] text-[#C9A227] bg-[#C9A227]/10"
+                      : "border-white/10 text-[#B8B2A2] hover:border-white/30"
+                  }`}
+                >
+                  PaysafeCard
+                </button>
+              </div>
+            </div>
+
+            {paymentMethod === "paysafecard" && (
+              <div className="space-y-4 rounded-lg border border-white/10 p-4">
+                <p className="text-xs text-[#B8B2A2]">
+                  Enter the details of each PaysafeCard voucher you&rsquo;re paying with. You can
+                  add more than one, in different currencies, if needed.
+                </p>
+
+                {vouchers.map((v, i) => (
+                  <div
+                    key={v.key}
+                    className="space-y-3 rounded-md bg-[#161A20] border border-white/10 p-3"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-[#F1ECDF]">
+                        Voucher {i + 1}
+                      </span>
+                      {vouchers.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => removeVoucher(v.key)}
+                          className="text-[11px] text-[#E0716B] hover:underline"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[11px] text-[#B8B2A2] mb-1">Currency</label>
+                        <select
+                          value={v.currency}
+                          onChange={(e) =>
+                            updateVoucher(v.key, {
+                              currency: e.target.value as VoucherCurrency,
+                            })
+                          }
+                          className="w-full rounded-md bg-[#12151A] border border-white/10 px-3 py-2.5 text-sm"
+                        >
+                          <option value="USD">USD $</option>
+                          <option value="EUR">EUR €</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] text-[#B8B2A2] mb-1">
+                          Voucher value
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={v.amount}
+                          onChange={(e) => updateVoucher(v.key, { amount: e.target.value })}
+                          placeholder="25.00"
+                          className="w-full rounded-md bg-[#12151A] border border-white/10 px-3 py-2.5 text-sm"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] text-[#B8B2A2] mb-1">
+                        16-digit PaysafeCard PIN
+                      </label>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={16}
+                        value={v.pin}
+                        onChange={(e) =>
+                          updateVoucher(v.key, { pin: e.target.value.replace(/\D/g, "") })
+                        }
+                        placeholder="0000000000000000"
+                        className="w-full rounded-md bg-[#12151A] border border-white/10 px-3 py-2.5 text-sm tracking-widest"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[11px] text-[#B8B2A2] mb-1">
+                          Voucher image
+                        </label>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) =>
+                            updateVoucher(v.key, {
+                              voucherImage: e.target.files?.[0] ?? null,
+                            })
+                          }
+                          className="w-full text-xs text-[#B8B2A2] file:mr-2 file:rounded file:border-0 file:bg-white/10 file:px-2 file:py-1.5 file:text-xs file:text-[#F1ECDF]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] text-[#B8B2A2] mb-1">
+                          Purchase receipt
+                        </label>
+                        <input
+                          type="file"
+                          accept="image/*,application/pdf"
+                          onChange={(e) =>
+                            updateVoucher(v.key, {
+                              receiptImage: e.target.files?.[0] ?? null,
+                            })
+                          }
+                          className="w-full text-xs text-[#B8B2A2] file:mr-2 file:rounded file:border-0 file:bg-white/10 file:px-2 file:py-1.5 file:text-xs file:text-[#F1ECDF]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+
+                {vouchers.length < 10 && (
+                  <button
+                    type="button"
+                    onClick={addVoucher}
+                    className="w-full rounded-md border border-dashed border-white/20 py-2.5 text-xs text-[#B8B2A2] hover:border-[#C9A227] hover:text-[#C9A227] transition"
+                  >
+                    + Add Another Voucher
+                  </button>
+                )}
+              </div>
+            )}
+
             {error && <p className="text-sm text-[#E0716B]">{error}</p>}
             <button
               type="submit"
               disabled={loading}
               className="w-full rounded-md bg-[#C9A227] text-[#12151A] font-semibold py-3 text-sm hover:brightness-110 transition disabled:opacity-60"
             >
-              {loading ? "Starting checkout…" : `Continue to Payment — $${price}/year`}
+              {loading
+                ? "Submitting…"
+                : paymentMethod === "nowpayments"
+                ? `Continue to Payment — $${price}/year`
+                : "Submit Voucher(s) for Review"}
             </button>
             <p className="text-[11px] text-[#B8B2A2] text-center">
-              Paid via crypto through NOWPayments. You&rsquo;ll be redirected to
-              complete payment securely.
+              {paymentMethod === "nowpayments"
+                ? "Paid via crypto through NOWPayments. You'll be redirected to complete payment securely."
+                : "Your voucher(s) will be verified by our team before your account is approved."}
             </p>
           </form>
 

@@ -1,7 +1,7 @@
 export const ANNUAL_PRICE_USD = 100;
 
 const PROMO_CODES: Record<string, number> = {
-  MDM8: 70, // percent off
+  DEC50: 50, // percent off
   MD03: 25,//  percent off
 };
 

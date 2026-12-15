@@ -288,12 +288,32 @@ export default function SignupPage() {
             </p>
           </div>
 
-          <ul className="grid grid-cols-2 gap-2 text-xs text-[#B8B2A2] mb-6">
-            <li>✓ All exclusive videos</li>
-            <li>✓ Live session access</li>
-            <li>✓ Community access</li>
-            <li>✓ Fellowship application</li>
-          </ul>
+          {plan === "basic" ? (
+            <ul className="grid grid-cols-2 gap-2 text-xs text-[#B8B2A2] mb-6">
+              <li>✓ All exclusive videos</li>
+              <li>✓ Live session access</li>
+              <li>✓ Community access</li>
+              <li>✓ Fellowship application</li>
+            </ul>
+          ) : (
+            <ul className="space-y-1.5 text-xs text-[#B8B2A2] mb-6">
+              <li>✓ All exclusive videos</li>
+              <li>✓ Live session access</li>
+              <li>✓ Exclusive community access</li>
+              <li>✓ Fellowship application</li>
+              <li>
+                ✓ VIP invitations to Michael B. Jordan&rsquo;s private &amp; public events
+                (membership badge &amp; entry ticket included)
+              </li>
+              <li>✓ Direct call &amp; meeting requests with Michael or his team (subject to availability)</li>
+              <li>✓ Business &amp; idea promotion within the MBJSociety community</li>
+              <li>✓ Monthly exclusive MBJ merchandise delivered to your doorstep</li>
+              <li>✓ Access to undisclosed premium-only experiences</li>
+              <li className="text-[#C9A227] pt-1">
+                Plus: additional exclusive privileges reserved for Premium members.
+              </li>
+            </ul>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>

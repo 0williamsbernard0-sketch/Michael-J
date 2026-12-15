@@ -78,10 +78,10 @@ export default function DashboardPage() {
       {/* ---------- STATS ---------- */}
       <section className="px-5 sm:px-10 py-12 border-y border-white/10">
         <div className="max-w-5xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-8 text-center">
-          <Stat num={1.8} suffix="M" label="Society Members" />
+          <Stat num={10.5} suffix="K" label="Society Members" />
           <Stat num={340} suffix="+" label="Exclusive Videos" />
-          <Stat num={12} label="Live Sessions / Month" />
-          <Stat num={560} suffix="+" label="Fellowship Grants" />
+          <Stat num={5} label="Live Sessions / Month" />
+          <Stat num={460} suffix="+" label="Fellowship Grants" />
         </div>
       </section>
 

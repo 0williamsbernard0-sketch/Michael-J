@@ -26,8 +26,8 @@ const BENEFITS = [
 ];
 
 const RECENT_ACTIVITY = [
-  "Jordan M. just joined The Reserve",
-  "New video: \"On the Boards\" is live",
+  "Stephie M. just joined The Reserve",
+  "New video: \"The Thomas Crown Affair\" is live",
   "47 members in tonight's Q&A",
   "Amara T. submitted a Fellowship proposal",
   "Grant round 12 funding announced",

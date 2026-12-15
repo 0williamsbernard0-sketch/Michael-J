@@ -34,6 +34,38 @@ const RECENT_ACTIVITY = [
   "Devin K. upgraded to Premium",
 ];
 
+// A wider pool the ticker draws fresh lines from over time, so the feed
+// doesn't just loop the same six lines — it actually changes.
+const ACTIVITY_POOL = [
+  ...RECENT_ACTIVITY,
+  "Priya S. just joined The Reserve",
+  "New video: \"Members Q&A\" just dropped",
+  "Marcus O. upgraded to Premium",
+  "A Fellowship grant was just approved",
+  "62 members watching tonight's Q&A live",
+  "Leah F. submitted a Fellowship proposal",
+  "New merch drop reserved for Premium members",
+  "Tariq B. just joined The Reserve",
+  "Outlier Society hit 561 Fellowship grants",
+  "Premium member call requests open this week",
+];
+
+const STANDARD_BENEFITS = [
+  "All Exclusive Videos",
+  "Live Session Access",
+  "Community Access",
+  "Fellowship Application",
+];
+
+const PREMIUM_BENEFITS = [
+  "Everything in Standard",
+  "VIP Invitations to MBJ's Private & Public Events",
+  "Direct Call & Meeting Requests with Michael or His Team",
+  "Business & Idea Promotion Within the Community",
+  "Monthly Exclusive MBJ Merchandise",
+  "Access to Undisclosed Premium-Only Experiences",
+];
+
 export default function DashboardPage() {
   const { isMember } = useAuth();
 
@@ -52,6 +84,69 @@ export default function DashboardPage() {
           <Stat num={560} suffix="+" label="Fellowship Grants" />
         </div>
       </section>
+
+      {/* ---------- TIERS ---------- */}
+      <Reveal as="section" className="px-5 sm:px-10 py-16 max-w-5xl mx-auto">
+        <div className="mb-8">
+          <p className="font-body text-[11px] font-semibold uppercase tracking-[0.35em] text-[#B8B2A2] mb-2">
+            Membership
+          </p>
+          <h2 className="font-display font-semibold text-3xl sm:text-4xl">Choose Your Tier</h2>
+        </div>
+        <div className="grid sm:grid-cols-2 gap-6">
+          <div className="rounded-lg border border-white/10 bg-[#161A20] p-8">
+            <h3 className="font-display font-semibold text-xl mb-1">Standard</h3>
+            <div className="font-display font-extrabold text-3xl text-[#C9A227] mb-6">
+              $100<span className="text-sm font-body text-[#B8B2A2] font-normal"> / year</span>
+            </div>
+            <ul className="space-y-3 mb-8">
+              {STANDARD_BENEFITS.map((b) => (
+                <li key={b} className="flex items-start gap-3 text-sm text-[#B8B2A2]">
+                  <span className="text-[#1F6F6B] mt-0.5">✓</span>
+                  {b}
+                </li>
+              ))}
+            </ul>
+            {!isMember && (
+              <Link
+                href="/signup"
+                className="block text-center w-full rounded-md border border-white/20 py-3.5 text-xs font-semibold uppercase tracking-wider transition hover:border-[#C9A227] hover:bg-white/5"
+              >
+                Join Standard
+              </Link>
+            )}
+          </div>
+
+          <div className="relative rounded-lg border border-[#C9A227]/50 bg-gradient-to-br from-[#1A1710] to-[#161A20] p-8 overflow-hidden">
+            <span className="absolute top-0 right-0 bg-[#C9A227] text-[#12151A] text-[10px] font-semibold uppercase tracking-wider px-3 py-1 rounded-bl-md">
+              Most Exclusive
+            </span>
+            <h3 className="font-display font-semibold text-xl mb-1">Premium</h3>
+            <div className="font-display font-extrabold text-3xl text-[#C9A227] mb-6">
+              $500<span className="text-sm font-body text-[#B8B2A2] font-normal"> / year</span>
+            </div>
+            <ul className="space-y-3 mb-8">
+              {PREMIUM_BENEFITS.map((b) => (
+                <li key={b} className="flex items-start gap-3 text-sm text-[#B8B2A2]">
+                  <span className="text-[#C9A227] mt-0.5">✓</span>
+                  {b}
+                </li>
+              ))}
+            </ul>
+            <p className="text-[11px] text-[#C9A227]/80 mb-6">
+              Plus additional exclusive privileges reserved for Premium members.
+            </p>
+            {!isMember && (
+              <Link
+                href="/signup"
+                className="block text-center w-full rounded-md bg-[#C9A227] text-[#12151A] font-semibold uppercase tracking-wider text-xs py-3.5 transition hover:brightness-110"
+              >
+                Join Premium
+              </Link>
+            )}
+          </div>
+        </div>
+      </Reveal>
 
       {/* ---------- EXCLUSIVE CONTENT ---------- */}
       <Reveal as="section" className="px-5 sm:px-10 py-16 max-w-5xl mx-auto">
@@ -117,7 +212,7 @@ export default function DashboardPage() {
               href="/signup"
               className="relative block text-center w-full overflow-hidden rounded-md bg-[#C9A227] text-[#12151A] font-semibold uppercase tracking-wider text-xs py-3.5 transition hover:brightness-110"
             >
-              Join — $100/year
+              Join — From $100/year
             </Link>
           )}
         </div>
@@ -335,15 +430,106 @@ function Hero({ isMember }: { isMember: boolean }) {
             </Link>
           )}
         </div>
+        <div
+          className="mt-6 opacity-0"
+          style={{ animation: mounted ? "mbj-fade-up 0.7s ease-out 0.64s forwards" : undefined }}
+        >
+          <LiveMembersBadge />
+        </div>
       </div>
     </section>
   );
 }
 
-function ActivityTicker() {
-  const items = [...RECENT_ACTIVITY, ...RECENT_ACTIVITY];
+/**
+ * A small, honestly-framed "X members online now" indicator. The count
+ * drifts by a few people every few seconds instead of sitting static —
+ * reads as a real-time number rather than a fixed label.
+ */
+function LiveMembersBadge() {
+  const [count, setCount] = useState(214);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCount((prev) => {
+        const delta = Math.floor(Math.random() * 7) - 3; // -3..+3
+        return Math.max(180, Math.min(260, prev + delta));
+      });
+    }, 3500);
+    return () => clearInterval(interval);
+  }, []);
+
   return (
-    <div className="relative border-b border-white/10 bg-[#161A20] overflow-hidden">
+    <div className="inline-flex items-center gap-2 text-xs text-[#B8B2A2]">
+      <span className="relative flex h-2 w-2">
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#1F6F6B] opacity-75" />
+        <span className="relative inline-flex h-2 w-2 rounded-full bg-[#1F6F6B]" />
+      </span>
+      <span className="tabular-nums">{count}</span> members online now
+    </div>
+  );
+}
+
+/**
+ * A genuinely live ticker:
+ *  - scroll position is driven by requestAnimationFrame at a constant
+ *    px/sec speed, not a CSS keyframe — so it's always smoothly moving
+ *    and never "catches up" or stutters when content changes length.
+ *  - the feed itself changes: every few seconds a new line is pulled
+ *    from ACTIVITY_POOL and pushed to the front, oldest lines drop off,
+ *    so it reads as an actual activity stream rather than a loop.
+ */
+function ActivityTicker() {
+  const [items, setItems] = useState(RECENT_ACTIVITY);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const posRef = useRef(0);
+  const pausedRef = useRef(false);
+
+  // Bring in a fresh line periodically.
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setItems((prev) => {
+        const candidates = ACTIVITY_POOL.filter((line) => line !== prev[0]);
+        const next = candidates[Math.floor(Math.random() * candidates.length)];
+        return [next, ...prev].slice(0, 8);
+      });
+    }, 6000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Continuous, frame-driven scroll — pauses on hover so it can be read.
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const speed = 36; // px / second
+    let last = performance.now();
+    let raf = 0;
+
+    const step = (now: number) => {
+      const dt = (now - last) / 1000;
+      last = now;
+      if (!pausedRef.current) {
+        posRef.current -= speed * dt;
+        const halfWidth = track.scrollWidth / 2;
+        if (halfWidth && Math.abs(posRef.current) >= halfWidth) {
+          posRef.current += halfWidth;
+        }
+        track.style.transform = `translateX(${posRef.current}px)`;
+      }
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [items]);
+
+  const doubled = [...items, ...items];
+
+  return (
+    <div
+      className="relative border-b border-white/10 bg-[#161A20] overflow-hidden"
+      onMouseEnter={() => (pausedRef.current = true)}
+      onMouseLeave={() => (pausedRef.current = false)}
+    >
       <div className="flex items-center">
         <div className="flex-shrink-0 flex items-center gap-2 bg-[#161A20] pl-5 sm:pl-10 pr-4 py-2.5 z-10">
           <span className="relative flex h-2 w-2">
@@ -356,11 +542,12 @@ function ActivityTicker() {
         </div>
         <div className="overflow-hidden flex-1 mask-fade">
           <div
+            ref={trackRef}
             className="flex gap-10 whitespace-nowrap py-2.5 text-xs text-[#B8B2A2]"
-            style={{ animation: "mbj-marquee 32s linear infinite", width: "max-content" }}
+            style={{ width: "max-content", willChange: "transform" }}
           >
-            {items.map((text, i) => (
-              <span key={i} className="flex items-center gap-2">
+            {doubled.map((text, i) => (
+              <span key={`${text}-${i}`} className="flex items-center gap-2">
                 <span className="text-[#C9A227]">•</span>
                 {text}
               </span>

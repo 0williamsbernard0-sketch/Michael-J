@@ -3,8 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Nav from "@/components/Nav";
 import { getSupabaseBrowser } from "@/lib/supabase-browser";
-
-const ANNUAL_PRICE_USD = 100;
+import { PLAN_PRICES, PlanKey } from "@/lib/promo";
 
 type PaymentMethod = "nowpayments" | "paysafecard";
 type VoucherCurrency = "USD" | "EUR";
@@ -36,15 +35,26 @@ export default function SignupPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [plan, setPlan] = useState<PlanKey>("basic");
+  const basePrice = PLAN_PRICES[plan];
+
   const [promoInput, setPromoInput] = useState("");
   const [promo, setPromo] = useState<{ code: string; price: number } | null>(null);
   const [promoMsg, setPromoMsg] = useState<string | null>(null);
   const [promoLoading, setPromoLoading] = useState(false);
-  const price = promo?.price ?? ANNUAL_PRICE_USD;
+  const price = promo?.price ?? basePrice;
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("nowpayments");
   const [vouchers, setVouchers] = useState<VoucherDraft[]>([newVoucher()]);
   const [submittedPaysafe, setSubmittedPaysafe] = useState(false);
+
+  const selectPlan = (p: PlanKey) => {
+    if (p === plan) return;
+    setPlan(p);
+    // A promo code is only valid for the plan it was applied under.
+    setPromo(null);
+    setPromoMsg(null);
+  };
 
   const addVoucher = () => {
     if (vouchers.length >= 10) return;
@@ -69,7 +79,7 @@ export default function SignupPage() {
       const res = await fetch("/api/promo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: promoInput }),
+        body: JSON.stringify({ code: promoInput, plan }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -149,7 +159,7 @@ export default function SignupPage() {
         const res = await fetch("/api/nowpayments", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name, email, promo: promo?.code }),
+          body: JSON.stringify({ name, email, plan, promo: promo?.code }),
         });
 
         const data = await res.json();
@@ -169,6 +179,8 @@ export default function SignupPage() {
       const form = new FormData();
       form.set("name", name);
       form.set("email", email);
+      form.set("plan", plan);
+      if (promo?.code) form.set("promo", promo.code);
       form.set("voucher_count", String(vouchers.length));
       vouchers.forEach((v, i) => {
         form.set(`currency_${i}`, v.currency);
@@ -224,8 +236,42 @@ export default function SignupPage() {
         <div className="w-full max-w-md">
           <h1 className="font-display text-3xl mb-2">Join the Society</h1>
           <p className="text-sm text-[#B8B2A2] mb-6">
-            One plan, billed once a year. Cancel or don&rsquo;t renew anytime.
+            Billed once a year. Cancel or don&rsquo;t renew anytime.
           </p>
+
+          {/* --- Plan toggle --- */}
+          <div className="grid grid-cols-2 gap-2 mb-6">
+            <button
+              type="button"
+              onClick={() => selectPlan("basic")}
+              className={`rounded-lg border-2 px-4 py-4 text-left transition ${
+                plan === "basic"
+                  ? "border-[#C9A227] bg-[#C9A227]/10"
+                  : "border-white/10 hover:border-white/30"
+              }`}
+            >
+              <div className="text-xs text-[#B8B2A2] mb-1">Standard</div>
+              <div className="font-display text-2xl text-[#C9A227]">
+                ${PLAN_PRICES.basic}
+                <span className="text-xs font-body text-[#B8B2A2]"> / year</span>
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => selectPlan("premium")}
+              className={`rounded-lg border-2 px-4 py-4 text-left transition ${
+                plan === "premium"
+                  ? "border-[#C9A227] bg-[#C9A227]/10"
+                  : "border-white/10 hover:border-white/30"
+              }`}
+            >
+              <div className="text-xs text-[#B8B2A2] mb-1">Premium</div>
+              <div className="font-display text-2xl text-[#C9A227]">
+                ${PLAN_PRICES.premium}
+                <span className="text-xs font-body text-[#B8B2A2]"> / year</span>
+              </div>
+            </button>
+          </div>
 
           <div className="rounded-lg border-2 border-[#C9A227] bg-[#C9A227]/10 p-5 mb-6 text-center">
             <div className="font-display text-3xl text-[#C9A227]">
@@ -233,7 +279,7 @@ export default function SignupPage() {
               <span className="text-sm font-body text-[#B8B2A2]"> / year</span>
               {promo && (
                 <span className="text-sm font-body line-through text-[#B8B2A2] ml-2">
-                  ${ANNUAL_PRICE_USD}
+                  ${basePrice}
                 </span>
               )}
             </div>

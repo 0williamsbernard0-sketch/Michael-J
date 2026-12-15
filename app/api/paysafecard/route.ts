@@ -3,6 +3,7 @@ import { createPendingPaysafecard, NewVoucherInput } from "@/lib/admin-store";
 import { encryptPin, isValidPinFormat } from "@/lib/crypto";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { sendAdminSignupNotification } from "@/lib/email";
+import { getPrice, PlanKey } from "@/lib/promo";
 
 /**
  * Accepts a PaysafeCard signup: one or more vouchers (currency, PIN,
@@ -18,6 +19,12 @@ import { sendAdminSignupNotification } from "@/lib/email";
  * Expects multipart/form-data:
  *   name            string
  *   email           string
+ *   plan            "basic" | "premium" (optional — defaults to "basic")
+ *   promo           string (optional promo code, for logging only — the
+ *                   voucher total submitted is whatever the member says
+ *                   their vouchers add up to; there's no server-side
+ *                   price enforcement for vouchers the way there is for
+ *                   NOWPayments)
  *   voucher_count   string (integer as text)
  *   For i in 0..voucher_count-1:
  *     currency_{i}        "USD" | "EUR"
@@ -56,6 +63,8 @@ export async function POST(req: NextRequest) {
 
     const name = (formData.get("name") as string | null)?.trim();
     const email = (formData.get("email") as string | null)?.trim();
+    const planRaw = (formData.get("plan") as string | null)?.trim();
+    const promo = (formData.get("promo") as string | null)?.trim();
     const voucherCount = parseInt((formData.get("voucher_count") as string | null) ?? "0", 10);
 
     if (!name || !email) {
@@ -73,6 +82,14 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    const planKey: PlanKey = planRaw === "premium" ? "premium" : "basic";
+
+    // Used for display/logging only — see the note in the file header.
+    // A PaysafeCard signup is trusted on the voucher total the member
+    // enters, not on this calculated price, so an invalid promo here
+    // doesn't block the signup the way it does for NOWPayments.
+    const priced = getPrice(promo, planKey);
 
     // Validate every voucher BEFORE uploading anything or touching the DB,
     // so a bad voucher #3 doesn't leave orphaned files from #1 and #2.
@@ -152,6 +169,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // NOTE: left as the original 4-arg call so this compiles against your
+    // current lib/admin-store.ts. The plan (planKey) and expected price
+    // (priced.price) aren't being recorded anywhere yet. Paste
+    // lib/admin-store.ts and I'll add `plan` to the signup record so your
+    // admin panel can see Standard vs Premium and cross-check the voucher
+    // total against the expected price.
     const record = await createPendingPaysafecard(orderId, name, email, vouchers);
     if (!record) {
       return NextResponse.json(
@@ -162,6 +185,11 @@ export async function POST(req: NextRequest) {
 
     // Same notification NOWPayments sends on a "finished" webhook — keeps
     // admins in one inbox regardless of payment method.
+    //
+    // NOTE: left as the original 3-field call so this compiles against your
+    // current lib/email.ts. planKey and priced.price are computed above but
+    // not yet included in the notification. Paste lib/email.ts if you want
+    // the admin email to show which plan and expected price.
     await sendAdminSignupNotification({ name, email, orderId });
 
     return NextResponse.json({ order_id: orderId });

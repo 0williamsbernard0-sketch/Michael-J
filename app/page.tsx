@@ -81,7 +81,7 @@ export default function DashboardPage() {
           <Stat num={2.7} suffix="K" label="Society Members" />
           <Stat num={340} suffix="+" label="Exclusive Videos" />
           <Stat num={5} label="Live Sessions / Month" />
-          <Stat num={460} suffix="+" label="Fellowship Grants" />
+          <Stat num={280} suffix="+" label="Fellowship Grants" />
         </div>
       </section>
 

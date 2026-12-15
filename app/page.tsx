@@ -78,7 +78,7 @@ export default function DashboardPage() {
       {/* ---------- STATS ---------- */}
       <section className="px-5 sm:px-10 py-12 border-y border-white/10">
         <div className="max-w-5xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-8 text-center">
-          <Stat num={4.6} suffix="K" label="Society Members" />
+          <Stat num={2.7} suffix="K" label="Society Members" />
           <Stat num={340} suffix="+" label="Exclusive Videos" />
           <Stat num={5} label="Live Sessions / Month" />
           <Stat num={460} suffix="+" label="Fellowship Grants" />

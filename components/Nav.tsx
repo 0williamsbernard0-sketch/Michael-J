@@ -5,25 +5,67 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import MessagesBell from "@/components/MessagesBell";
 
-const NAV_ITEMS = [
+type NavItem = {
+  label: string;
+  href?: string;
+  children?: { href: string; label: string }[];
+};
+
+// Reorganised per the redesign brief: grouped by what members are doing
+// (Society / Access / Experiences) rather than a flat list of every page.
+// Coupons now lives inside Membership & Account rather than as a top-level
+// item, since it's an account-level utility, not a community destination.
+const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Dashboard" },
-  { href: "/fan-gallery", label: "Fan Gallery" },
-  { href: "/videos", label: "Videos" },
-  { href: "/photos", label: "Photos" },
-  { href: "/livestreams", label: "Live Sessions" },
-  { href: "/community", label: "Community" },
-  { href: "/craft", label: "The Craft" },
-  { href: "/events", label: "Events" },
-  { href: "/fellowship", label: "Fellowship" },
+  {
+    label: "The Society",
+    children: [
+      { href: "/about", label: "About the Society" },
+      { href: "/community", label: "Community" },
+      { href: "/community/spotlight", label: "Member Spotlight" },
+    ],
+  },
+  {
+    label: "Exclusive Access",
+    children: [
+      { href: "/videos", label: "Videos" },
+      { href: "/photos", label: "Photos" },
+      { href: "/livestreams", label: "Live Sessions" },
+      { href: "/fan-gallery", label: "Fan Gallery" },
+    ],
+  },
+  {
+    label: "Experiences",
+    children: [
+      { href: "/whats-happening", label: "What's Happening" },
+      { href: "/events", label: "Events" },
+      { href: "/community/activities", label: "Member Activities" },
+    ],
+  },
+  {
+    label: "The Craft",
+    children: [
+      { href: "/craft", label: "Acting Masterclasses" },
+      { href: "/craft/resources", label: "Creative Resources" },
+    ],
+  },
+  {
+    label: "Fellowship",
+    children: [
+      { href: "/fellowship", label: "Applications" },
+      { href: "/fellowship/opportunities", label: "Opportunities" },
+    ],
+  },
   { href: "/foundation", label: "Foundation" },
   { href: "/merch", label: "Merch" },
-  { href: "/coupons", label: "Coupons" },
   { href: "/messages", label: "Messages" },
   { href: "/support", label: "Support" },
+  { href: "/account", label: "Membership & Account" },
 ];
 
 export default function Nav() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
   const pathname = usePathname();
   const { isMember, memberName, logout } = useAuth();
 
@@ -33,6 +75,16 @@ export default function Nav() {
       document.body.style.overflow = "";
     };
   }, [menuOpen]);
+
+  // Auto-expand whichever group contains the current route, so a member
+  // on /community sees the Society group already open instead of having
+  // to rediscover where they are.
+  useEffect(() => {
+    const match = NAV_ITEMS.find((item) =>
+      item.children?.some((child) => pathname === child.href)
+    );
+    setOpenGroup(match?.label ?? null);
+  }, [pathname]);
 
   return (
     <>
@@ -84,25 +136,71 @@ export default function Nav() {
           </p>
 
           <ul className="flex flex-col">
-            {NAV_ITEMS.map((item, i) => (
-              <li key={item.href} className="border-b border-white/10">
-                <Link
-                  href={item.href}
-                  onClick={() => setMenuOpen(false)}
-                  className={
-                    "flex items-baseline gap-4 py-4 font-display font-semibold text-2xl transition-colors " +
-                    (pathname === item.href
-                      ? "text-[#C9A227]"
-                      : "text-[#F1ECDF] hover:text-[#C9A227]")
-                  }
-                >
-                  <span className="font-body text-[11px] text-[#B8B2A2] tracking-wider">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  {item.label}
-                </Link>
-              </li>
-            ))}
+            {NAV_ITEMS.map((item) => {
+              const isActive = item.href
+                ? pathname === item.href
+                : item.children?.some((child) => pathname === child.href);
+              const isOpen = openGroup === item.label;
+
+              if (!item.children) {
+                return (
+                  <li key={item.href} className="border-b border-white/10">
+                    <Link
+                      href={item.href!}
+                      onClick={() => setMenuOpen(false)}
+                      className={
+                        "flex items-baseline gap-4 py-4 font-display font-semibold text-2xl transition-colors " +
+                        (isActive ? "text-[#C9A227]" : "text-[#F1ECDF] hover:text-[#C9A227]")
+                      }
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              }
+
+              return (
+                <li key={item.label} className="border-b border-white/10">
+                  <button
+                    onClick={() => setOpenGroup(isOpen ? null : item.label)}
+                    aria-expanded={isOpen}
+                    className={
+                      "flex w-full items-center justify-between py-4 font-display font-semibold text-2xl transition-colors " +
+                      (isActive ? "text-[#C9A227]" : "text-[#F1ECDF] hover:text-[#C9A227]")
+                    }
+                  >
+                    {item.label}
+                    <span
+                      className={`text-base transition-transform duration-200 ${
+                        isOpen ? "rotate-180" : ""
+                      }`}
+                    >
+                      ▾
+                    </span>
+                  </button>
+                  {isOpen && (
+                    <ul className="pb-4 pl-1 flex flex-col">
+                      {item.children.map((child) => (
+                        <li key={child.href}>
+                          <Link
+                            href={child.href}
+                            onClick={() => setMenuOpen(false)}
+                            className={
+                              "block py-2.5 text-sm font-semibold uppercase tracking-wider transition-colors " +
+                              (pathname === child.href
+                                ? "text-[#C9A227]"
+                                : "text-[#B8B2A2] hover:text-[#C9A227]")
+                            }
+                          >
+                            {child.label}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
           </ul>
 
           <div className="mt-10 pt-6 border-t border-white/10 pb-10">

@@ -559,8 +559,8 @@ function Hero({ isMember }: { isMember: boolean }) {
           The MBJ Society
         </p>
         <h1
-          className="font-display font-extrabold text-5xl sm:text-6xl leading-[1.04] mb-5 max-w-2xl opacity-0"
-          style={{ animation: mounted ? "mbj-fade-up 0.7s ease-out 0.15s forwards" : undefined }}
+        className="font-display font-extrabold text-4xl sm:text-5xl leading-[1.1] mb-5 max-w-2xl opacity-0"
+style={{ animation: mounted ? "mbj-fade-up 0.7s ease-out 0.15s forwards" : undefined }}
         >
           More than a membership. A community of shared experiences.
         </h1>

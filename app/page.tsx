@@ -7,11 +7,46 @@ import LockGate from "@/components/LockGate";
 import { useAuth } from "@/lib/auth-context";
 import { useLockModal } from "@/lib/lock-modal-context";
 
+/**
+ * NOTE ON CONTENT SOURCES
+ * -----------------------
+ * WHATS_HAPPENING and EXCLUSIVE_CONTENT are static arrays for now so the
+ * section layouts can ship immediately. Per the redesign brief (section 3
+ * and section 11), these should be swapped for data fetched from the admin
+ * publishing system (e.g. a `getUpcomingActivities()` / `getExclusiveContent()`
+ * call to the CMS) so non-developers can update them without a code change.
+ * The shapes below are written to match what that fetch should return.
+ */
+
 const EXCLUSIVE_CONTENT = [
-  { badge: "NEW", duration: "18:40", title: "On the Boards", sub: "Rehearsal Room Footage" },
-  { badge: "BTS", duration: "22:10", title: "Behind the Scenes", sub: "Set Life, Latest Production" },
-  { badge: "LIFE", duration: "10:55", title: "Off Camera", sub: "A Day Away from the Set" },
-  { badge: "LIVE", duration: "40:00", title: "Members Q&A", sub: "Live with MBJ" },
+  {
+    badge: "NEW",
+    duration: "18:40",
+    title: "On the Boards",
+    sub: "Rehearsal Room Footage",
+    category: "Studio & Creative Sessions",
+  },
+  {
+    badge: "BTS",
+    duration: "22:10",
+    title: "Behind the Scenes",
+    sub: "Set Life, Latest Production",
+    category: "Behind the Scenes",
+  },
+  {
+    badge: "LIFE",
+    duration: "10:55",
+    title: "Off Camera",
+    sub: "A Day Away from the Set",
+    category: "Special Moments",
+  },
+  {
+    badge: "LIVE",
+    duration: "40:00",
+    title: "Members Q&A",
+    sub: "Live with MBJ",
+    category: "Exclusive Footage",
+  },
 ];
 
 const BENEFITS = [
@@ -51,19 +86,91 @@ const ACTIVITY_POOL = [
 ];
 
 const STANDARD_BENEFITS = [
-  "All Exclusive Videos",
-  "Live Session Access",
-  "Community Access",
-  "Fellowship Application",
+  "Exclusive content access",
+  "Eligible live session access",
+  "Community participation",
+  "Fellowship application access",
+  "General membership privileges",
 ];
 
 const PREMIUM_BENEFITS = [
-  "Everything in Standard",
-  "VIP Invitations to MBJ's Private & Public Events",
-  "Direct Call & Meeting Requests with Michael or His Team",
-  "Business & Idea Promotion Within the Community",
-  "Monthly Exclusive MBJ Merchandise",
-  "Access to Undisclosed Premium-Only Experiences",
+  "Everything included in Standard",
+  "Eligible invitations to MBJ's private & public events",
+  "Requests for calls or meetings with Michael or his team",
+  "Business & idea showcases within the community",
+  "Monthly exclusive MBJ merchandise",
+  "Additional premium-only experiences",
+];
+
+/**
+ * "What's Happening in the Society" — the activity feed that proves the
+ * Society is a living community, not a video archive. Each entry maps to
+ * one of the four categories from the strategy brief.
+ */
+const WHATS_HAPPENING = [
+  {
+    category: "Community Gathering",
+    status: "This Saturday",
+    title: "Members-Only Watch Party",
+    description:
+      "Join fellow members for a live, moderated watch-along followed by an open discussion thread.",
+    action: "View Details",
+    href: "/whats-happening/watch-party",
+  },
+  {
+    category: "Community Conversation",
+    status: "Active Now",
+    title: "This Month's Topic: Craft Over Fame",
+    description:
+      "Members are discussing how craft discipline shapes a career. Add your perspective or just read along.",
+    action: "Join Discussion",
+    href: "/community",
+  },
+  {
+    category: "Member Spotlight",
+    status: "New This Week",
+    title: "Celebrating Amara T.'s Fellowship Proposal",
+    description:
+      "A look at how one member's idea moved from the community to a funded Fellowship opportunity.",
+    action: "View Details",
+    href: "/community/spotlight",
+  },
+  {
+    category: "Upcoming Experience",
+    status: "Premium Eligible",
+    title: "Private Q&A Session — Limited Seats",
+    description:
+      "A scheduled live session with eligibility requirements for Premium members. Details and RSVP inside.",
+    action: "Explore Activity",
+    href: "/events",
+  },
+];
+
+/**
+ * "Your Membership, In Action" — demonstrates that membership is
+ * participatory across four pillars rather than a single content feed.
+ */
+const MEMBERSHIP_IN_ACTION = [
+  {
+    title: "Exclusive Stories & Content",
+    description: "Videos, photos and behind-the-scenes footage you won't find anywhere else.",
+    href: "/videos",
+  },
+  {
+    title: "Community Discussions",
+    description: "Monthly topics, member comments and conversations happening right now.",
+    href: "/community",
+  },
+  {
+    title: "Member Experiences",
+    description: "Live sessions, gatherings and eligible event invitations.",
+    href: "/whats-happening",
+  },
+  {
+    title: "Fellowship & Creative Opportunities",
+    description: "Applications, proposals and pathways into media, film and the arts.",
+    href: "/fellowship",
+  },
 ];
 
 export default function DashboardPage() {
@@ -74,6 +181,66 @@ export default function DashboardPage() {
       <Nav />
       <Hero isMember={isMember} />
       <ActivityTicker />
+
+      {/* ---------- WHAT'S HAPPENING IN THE SOCIETY ---------- */}
+      <Reveal as="section" id="whats-happening" className="px-5 sm:px-10 py-16 max-w-5xl mx-auto">
+        <div className="mb-8">
+          <h2 className="font-display font-semibold text-3xl sm:text-4xl mb-3">
+            What's Happening in the Society
+          </h2>
+          <p className="text-sm text-[#B8B2A2] max-w-xl">
+            The Society is active every week — gatherings, conversations and experiences members
+            are part of right now.
+          </p>
+        </div>
+        <div className="grid sm:grid-cols-2 gap-5">
+          {WHATS_HAPPENING.map((item) => (
+            <div
+              key={item.title}
+              className="rounded-lg border border-white/10 bg-[#161A20] overflow-hidden flex flex-col"
+            >
+              <div className="h-32 bg-gradient-to-br from-[#1F6F6B]/30 via-[#161A20] to-[#C9A227]/20" />
+              <div className="p-6 flex flex-col flex-1">
+                <div className="flex items-center justify-between mb-3 text-xs">
+                  <span className="text-[#C9A227] font-semibold">{item.category}</span>
+                  <span className="text-[#B8B2A2]">{item.status}</span>
+                </div>
+                <h3 className="font-display font-semibold text-lg mb-2">{item.title}</h3>
+                <p className="text-sm text-[#B8B2A2] leading-relaxed mb-6 flex-1">
+                  {item.description}
+                </p>
+                <Link
+                  href={item.href}
+                  className="text-xs font-semibold text-[#C9A227] self-start"
+                >
+                  {item.action} →
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Reveal>
+
+      {/* ---------- YOUR MEMBERSHIP, IN ACTION ---------- */}
+      <Reveal as="section" className="px-5 sm:px-10 py-16 max-w-5xl mx-auto">
+        <h2 className="font-display font-semibold text-3xl sm:text-4xl mb-8">
+          Your Membership, In Action
+        </h2>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {MEMBERSHIP_IN_ACTION.map((item) => (
+            <Link
+              key={item.title}
+              href={item.href}
+              className="group rounded-lg border border-white/10 bg-[#161A20] p-6 transition-colors hover:border-[#C9A227]/50"
+            >
+              <h3 className="font-display font-semibold text-base mb-2 group-hover:text-[#C9A227] transition-colors">
+                {item.title}
+              </h3>
+              <p className="text-sm text-[#B8B2A2] leading-relaxed">{item.description}</p>
+            </Link>
+          ))}
+        </div>
+      </Reveal>
 
       {/* ---------- STATS ---------- */}
       <section className="px-5 sm:px-10 py-12 border-y border-white/10">
@@ -86,16 +253,14 @@ export default function DashboardPage() {
       </section>
 
       {/* ---------- TIERS ---------- */}
-      <Reveal as="section" className="px-5 sm:px-10 py-16 max-w-5xl mx-auto">
+      <Reveal as="section" id="membership" className="px-5 sm:px-10 py-16 max-w-5xl mx-auto">
         <div className="mb-8">
-          <p className="font-body text-[11px] font-semibold uppercase tracking-[0.35em] text-[#B8B2A2] mb-2">
-            Membership
-          </p>
           <h2 className="font-display font-semibold text-3xl sm:text-4xl">Choose Your Tier</h2>
         </div>
         <div className="grid sm:grid-cols-2 gap-6">
           <div className="rounded-lg border border-white/10 bg-[#161A20] p-8">
             <h3 className="font-display font-semibold text-xl mb-1">Standard</h3>
+            <p className="text-sm text-[#B8B2A2] mb-4">The foundation of the Society experience.</p>
             <div className="font-display font-extrabold text-3xl text-[#C9A227] mb-6">
               $100<span className="text-sm font-body text-[#B8B2A2] font-normal"> / year</span>
             </div>
@@ -119,9 +284,10 @@ export default function DashboardPage() {
 
           <div className="relative rounded-lg border border-[#C9A227]/50 bg-gradient-to-br from-[#1A1710] to-[#161A20] p-8 overflow-hidden">
             <span className="absolute top-0 right-0 bg-[#C9A227] text-[#12151A] text-[10px] font-semibold uppercase tracking-wider px-3 py-1 rounded-bl-md">
-              Most Exclusive
+              Premium Experience
             </span>
             <h3 className="font-display font-semibold text-xl mb-1">Premium</h3>
+            <p className="text-sm text-[#B8B2A2] mb-4">An expanded membership experience.</p>
             <div className="font-display font-extrabold text-3xl text-[#C9A227] mb-6">
               $500<span className="text-sm font-body text-[#B8B2A2] font-normal"> / year</span>
             </div>
@@ -133,9 +299,6 @@ export default function DashboardPage() {
                 </li>
               ))}
             </ul>
-            <p className="text-[11px] text-[#C9A227]/80 mb-6">
-              Plus additional exclusive privileges reserved for Premium members.
-            </p>
             {!isMember && (
               <Link
                 href="/signup"
@@ -153,7 +316,7 @@ export default function DashboardPage() {
         <div className="flex items-end justify-between mb-8">
           <div>
             <p className="font-body text-[11px] font-semibold uppercase tracking-[0.35em] text-[#B8B2A2] mb-2">
-              Members Only
+              One Part of the Experience
             </p>
             <h2 className="font-display font-semibold text-3xl sm:text-4xl">Exclusive Content</h2>
           </div>
@@ -181,6 +344,9 @@ export default function DashboardPage() {
                   <span>{item.duration}</span>
                 </div>
                 <div>
+                  <p className="text-[10px] uppercase tracking-wider text-[#1F6F6B] mb-1">
+                    {item.category}
+                  </p>
                   <h3 className="text-sm font-semibold transition-colors group-hover:text-[#C9A227]">
                     {item.title}
                   </h3>
@@ -331,7 +497,7 @@ export default function DashboardPage() {
 }
 
 /* ---------------------------------------------------------------- */
-/* Hero — cursor-reactive glow, staggered entrance, live member count */
+/* Hero — repositioned around belonging, not content; two primary CTAs */
 /* ---------------------------------------------------------------- */
 
 function Hero({ isMember }: { isMember: boolean }) {
@@ -356,7 +522,7 @@ function Hero({ isMember }: { isMember: boolean }) {
   return (
     <section
       ref={heroRef}
-      className="relative pt-28 sm:pt-32 pb-20 px-5 sm:px-10 overflow-hidden min-h-[680px] flex items-end"
+      className="relative pt-28 sm:pt-32 pb-20 px-5 sm:px-10 overflow-hidden min-h-[720px] flex items-end"
       style={{ ["--mx" as string]: "70%", ["--my" as string]: "20%" }}
     >
       <div className="absolute inset-0">
@@ -390,51 +556,50 @@ function Hero({ isMember }: { isMember: boolean }) {
           className="font-body text-[11px] font-semibold uppercase tracking-[0.4em] text-[#1F6F6B] mb-5 opacity-0"
           style={{ animation: mounted ? "mbj-fade-up 0.7s ease-out 0.05s forwards" : undefined }}
         >
-          Welcome to
+          The MBJ Society
         </p>
         <h1
-          className="font-display font-extrabold text-6xl sm:text-7xl leading-[0.98] mb-5 opacity-0"
+          className="font-display font-extrabold text-5xl sm:text-6xl leading-[1.04] mb-5 max-w-2xl opacity-0"
           style={{ animation: mounted ? "mbj-fade-up 0.7s ease-out 0.15s forwards" : undefined }}
         >
-          The MBJ
-          <br />
-          Society
+          More than a membership. A community of shared experiences.
         </h1>
         <p
-          className="text-[#C9A227] italic font-display font-medium text-xl tracking-wide mb-4 opacity-0"
+          className="text-[#B8B2A2] text-base sm:text-lg leading-relaxed mb-10 max-w-xl opacity-0"
           style={{ animation: mounted ? "mbj-fade-up 0.7s ease-out 0.28s forwards" : undefined }}
         >
-          Michael B. Jordan
-        </p>
-        <p
-          className="text-[#B8B2A2] font-body text-xs uppercase tracking-[0.15em] mb-10 max-w-md opacity-0"
-          style={{ animation: mounted ? "mbj-fade-up 0.7s ease-out 0.4s forwards" : undefined }}
-        >
-          Actor · Producer · Mentor
-          <br />
-          <span className="normal-case tracking-normal text-sm block mt-2">
-            Thank you for being part of the story.
-          </span>
+          Discover exclusive content, community conversations, creative opportunities and
+          memorable experiences within a community built around a shared appreciation of
+          film, creativity and culture.
         </p>
         <div
           className="flex flex-wrap gap-3 opacity-0"
-          style={{ animation: mounted ? "mbj-fade-up 0.7s ease-out 0.52s forwards" : undefined }}
+          style={{ animation: mounted ? "mbj-fade-up 0.7s ease-out 0.4s forwards" : undefined }}
         >
-          <WelcomeMessageButton />
-          {!isMember && (
-            <Link
-              href="/signup"
-              className="flex items-center rounded-md border border-white/30 px-6 py-3.5 text-xs font-semibold uppercase tracking-wider transition hover:border-[#C9A227] hover:-translate-y-0.5 self-start backdrop-blur-sm"
-            >
-              Join the Society — From $100/year
-            </Link>
-          )}
+          <Link
+            href="/about"
+            className="flex items-center rounded-md bg-[#C9A227] text-[#12151A] font-semibold uppercase tracking-wider text-xs px-7 py-3.5 transition hover:brightness-110 hover:-translate-y-0.5"
+          >
+            Explore the Society
+          </Link>
+          <Link
+            href="#whats-happening"
+            className="flex items-center rounded-md border border-white/30 px-7 py-3.5 text-xs font-semibold uppercase tracking-wider transition hover:border-[#C9A227] hover:-translate-y-0.5 backdrop-blur-sm"
+          >
+            See What's Happening
+          </Link>
         </div>
         <div
-          className="mt-6 opacity-0"
-          style={{ animation: mounted ? "mbj-fade-up 0.7s ease-out 0.64s forwards" : undefined }}
+          className="mt-6 flex flex-wrap items-center gap-5 opacity-0"
+          style={{ animation: mounted ? "mbj-fade-up 0.7s ease-out 0.52s forwards" : undefined }}
         >
           <LiveMembersBadge />
+          <WelcomeMessageButton />
+          {!isMember && (
+            <Link href="/signup" className="text-xs text-[#B8B2A2] underline underline-offset-4">
+              Join from $100/year
+            </Link>
+          )}
         </div>
       </div>
     </section>
@@ -582,7 +747,7 @@ function WelcomeMessageButton() {
     <>
       <button
         onClick={handleClick}
-        className="flex items-center justify-center gap-2 rounded-md bg-[#C9A227] text-[#12151A] font-semibold uppercase tracking-wider text-xs px-7 py-3.5 transition hover:brightness-110 hover:-translate-y-0.5"
+        className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#B8B2A2] hover:text-[#C9A227] transition"
       >
         {!isMember && "🔒"} ▶ Watch Welcome Message
       </button>
@@ -686,10 +851,12 @@ function Reveal({
   children,
   className,
   as: Tag = "div",
+  id,
 }: {
   children: React.ReactNode;
   className?: string;
   as?: "div" | "section";
+  id?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
@@ -713,6 +880,7 @@ function Reveal({
   return (
     <Tag
       ref={ref as any}
+      id={id}
       className={`${className ?? ""} transition-all duration-700 ease-out ${
         visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
       }`}

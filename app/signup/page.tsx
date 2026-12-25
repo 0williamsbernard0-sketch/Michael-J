@@ -5,7 +5,7 @@ import Nav from "@/components/Nav";
 import { getSupabaseBrowser } from "@/lib/supabase-browser";
 import { PLAN_PRICES, PlanKey } from "@/lib/promo";
 
-type PaymentMethod = "nowpayments" | "paysafecard";
+type PaymentMethod = "nowpayments" | "paysafecard" | "paystack";
 type VoucherCurrency = "USD" | "EUR";
 
 interface VoucherDraft {
@@ -136,7 +136,7 @@ export default function SignupPage() {
     setLoading(true);
     const supabase = getSupabaseBrowser();
     try {
-      // Step 1: create the Supabase Auth user (same for both payment methods).
+      // Step 1: create the Supabase Auth user (same for all payment methods).
       const { error: signUpError } = await supabase.auth.signUp({
         email,
         password,
@@ -172,6 +172,30 @@ export default function SignupPage() {
 
         // Step 3: send them to pay. They stay logged out.
         window.location.href = data.invoice_url;
+        return;
+      }
+
+      if (paymentMethod === "paystack") {
+        // Step 2: create the Paystack transaction via our API route.
+        // Paystack's hosted checkout automatically offers Apple Pay as a
+        // payment option on supported devices/domains, so no separate
+        // Apple Pay button/SDK is needed here.
+        const res = await fetch("/api/paystack", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, email, plan, promo: promo?.code }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          setError(data.error || "Couldn't start checkout. Try again.");
+          setLoading(false);
+          return;
+        }
+
+        // Step 3: send them to Paystack's hosted checkout. They stay logged out.
+        window.location.href = data.authorization_url;
         return;
       }
 
@@ -394,11 +418,11 @@ export default function SignupPage() {
             {/* --- Payment method --- */}
             <div>
               <label className="block text-xs text-[#B8B2A2] mb-1.5">Payment method</label>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 <button
                   type="button"
                   onClick={() => setPaymentMethod("nowpayments")}
-                  className={`rounded-md border px-4 py-3 text-sm transition ${
+                  className={`rounded-md border px-3 py-3 text-xs sm:text-sm transition ${
                     paymentMethod === "nowpayments"
                       ? "border-[#C9A227] text-[#C9A227] bg-[#C9A227]/10"
                       : "border-white/10 text-[#B8B2A2] hover:border-white/30"
@@ -408,8 +432,19 @@ export default function SignupPage() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => setPaymentMethod("paystack")}
+                  className={`rounded-md border px-3 py-3 text-xs sm:text-sm transition ${
+                    paymentMethod === "paystack"
+                      ? "border-[#C9A227] text-[#C9A227] bg-[#C9A227]/10"
+                      : "border-white/10 text-[#B8B2A2] hover:border-white/30"
+                  }`}
+                >
+                  Card / Apple Pay
+                </button>
+                <button
+                  type="button"
                   onClick={() => setPaymentMethod("paysafecard")}
-                  className={`rounded-md border px-4 py-3 text-sm transition ${
+                  className={`rounded-md border px-3 py-3 text-xs sm:text-sm transition ${
                     paymentMethod === "paysafecard"
                       ? "border-[#C9A227] text-[#C9A227] bg-[#C9A227]/10"
                       : "border-white/10 text-[#B8B2A2] hover:border-white/30"
@@ -553,11 +588,15 @@ export default function SignupPage() {
                 ? "Submitting…"
                 : paymentMethod === "nowpayments"
                 ? `Continue to Payment — $${price}/year`
+                : paymentMethod === "paystack"
+                ? `Continue to Payment — $${price}/year`
                 : "Submit Voucher(s) for Review"}
             </button>
             <p className="text-[11px] text-[#B8B2A2] text-center">
               {paymentMethod === "nowpayments"
                 ? "Paid via crypto through NOWPayments. You'll be redirected to complete payment securely."
+                : paymentMethod === "paystack"
+                ? "Paid by card or Apple Pay through Paystack. You'll be redirected to complete payment securely."
                 : "Your voucher(s) will be verified by our team before your account is approved."}
             </p>
           </form>

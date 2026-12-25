@@ -15,7 +15,7 @@ interface PromoDef {
 
 const PROMO_CODES: Record<string, PromoDef> = {
   DEC50: { pct: 50, plan: "basic" },
-  MD070: { pct: 70, plan: "basic" },
+  MD070: { pct: 25, plan: "basic" },
   MC07: { pct: 50, plan: "premium" },
 };
 

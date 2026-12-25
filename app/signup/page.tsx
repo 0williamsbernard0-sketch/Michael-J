@@ -177,9 +177,6 @@ export default function SignupPage() {
 
       if (paymentMethod === "paystack") {
         // Step 2: create the Paystack transaction via our API route.
-        // Paystack's hosted checkout automatically offers Apple Pay as a
-        // payment option on supported devices/domains, so no separate
-        // Apple Pay button/SDK is needed here.
         const res = await fetch("/api/paystack", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -439,7 +436,7 @@ export default function SignupPage() {
                       : "border-white/10 text-[#B8B2A2] hover:border-white/30"
                   }`}
                 >
-                  Card / Apple Pay
+                  Card
                 </button>
                 <button
                   type="button"
@@ -453,6 +450,12 @@ export default function SignupPage() {
                   PaysafeCard
                 </button>
               </div>
+              <p className="text-[11px] text-[#B8B2A2] mt-2">
+                Card payments are now processed through Paystack to better support
+                members from Africa (South Africa, Nigeria, Kenya), the USA, and
+                other countries — some members had previously reported payment
+                declines.
+              </p>
             </div>
 
             {paymentMethod === "paysafecard" && (
@@ -596,7 +599,7 @@ export default function SignupPage() {
               {paymentMethod === "nowpayments"
                 ? "Paid via crypto through NOWPayments. You'll be redirected to complete payment securely."
                 : paymentMethod === "paystack"
-                ? "Paid by card or Apple Pay through Paystack. You'll be redirected to complete payment securely."
+                ? "Paid by card through Paystack. You'll be redirected to complete payment securely."
                 : "Your voucher(s) will be verified by our team before your account is approved."}
             </p>
           </form>

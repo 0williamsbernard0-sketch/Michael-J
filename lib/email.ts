@@ -212,6 +212,105 @@ export async function sendAdminMemberReplyNotification(params: {
   }
 }
 
+/** NEW — call-request workflow (section 4 of the call-system brief). */
+
+export async function sendCallRequestAdminNotification(params: { email: string; reason: string }) {
+  const adminEmail = process.env.ADMIN_EMAIL;
+  const fromAddress = process.env.EMAIL_FROM || "onboarding@resend.dev";
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+
+  if (!adminEmail) {
+    console.error("ADMIN_EMAIL is not set — skipping call request admin notification.");
+    return;
+  }
+
+  try {
+    await resend.emails.send({
+      from: fromAddress,
+      to: adminEmail,
+      replyTo: params.email,
+      subject: `New call request — ${params.email}`,
+      html: `
+        <div style="font-family: sans-serif; max-width: 480px;">
+          <h2 style="color: #12151A;">New call request</h2>
+          <p><strong>From:</strong> ${escapeHtml(params.email)}</p>
+          <div style="background:#F5F5F5;border-left:3px solid #C9A227;padding:12px 16px;margin:16px 0;white-space:pre-wrap;">${escapeHtml(params.reason)}</div>
+          <p style="margin-top: 24px;">
+            <a href="${siteUrl}/admin/calls"
+               style="background:#C9A227;color:#12151A;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:600;">
+              Review Call Requests
+            </a>
+          </p>
+        </div>
+      `,
+    });
+  } catch (err) {
+    console.error("Failed to send call request admin notification:", err);
+  }
+}
+
+export async function sendCallScheduledEmail(params: { email: string; scheduledAt: string }) {
+  const fromAddress = process.env.EMAIL_FROM || "onboarding@resend.dev";
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const when = new Date(params.scheduledAt).toLocaleString("en-US", {
+    dateStyle: "full",
+    timeStyle: "short",
+  });
+
+  try {
+    await resend.emails.send({
+      from: fromAddress,
+      to: params.email,
+      subject: "Your callback has been scheduled — MBJ Society",
+      html: `
+        <div style="font-family: sans-serif; max-width: 480px;">
+          <h2 style="color: #12151A;">Your call request has been approved.</h2>
+          <p>A callback has been scheduled for:</p>
+          <p style="font-size:18px;font-weight:600;color:#C9A227;">${escapeHtml(when)}</p>
+          <p>Please ensure you're available at the scheduled time — you'll receive an
+          incoming-call notification when it starts.</p>
+          <p style="margin-top: 24px;">
+            <a href="${siteUrl}/account"
+               style="background:#C9A227;color:#12151A;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:600;">
+              View in Your Account
+            </a>
+          </p>
+        </div>
+      `,
+    });
+  } catch (err) {
+    console.error("Failed to send call scheduled email:", err);
+  }
+}
+
+export async function sendCallDeclinedEmail(params: { email: string }) {
+  const fromAddress = process.env.EMAIL_FROM || "onboarding@resend.dev";
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+
+  try {
+    await resend.emails.send({
+      from: fromAddress,
+      to: params.email,
+      subject: "An update on your call request — MBJ Society",
+      html: `
+        <div style="font-family: sans-serif; max-width: 480px;">
+          <h2 style="color: #12151A;">An update on your call request</h2>
+          <p>We're not able to schedule a callback for this request right now. You're
+          welcome to submit a new request at any time.</p>
+          <p style="margin-top: 24px;">
+            <a href="${siteUrl}/account"
+               style="background:#C9A227;color:#12151A;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:600;">
+              Visit Your Account
+            </a>
+          </p>
+        </div>
+      `,
+    });
+  } catch (err) {
+    console.error("Failed to send call declined email:", err);
+  }
+}
+
 function escapeHtml(str: string) {
   return str
     .replace(/&/g, "&amp;")

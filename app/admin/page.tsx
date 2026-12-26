@@ -243,21 +243,33 @@ export default function AdminPage() {
     <div className="min-h-screen bg-[#12151A] text-[#F1ECDF] font-body">
       <Nav />
       <main className="pt-28 pb-20 px-5 sm:px-10 max-w-3xl mx-auto">
-        <div className="flex items-center gap-6 mb-8 border-b border-white/10">
-          <span className="text-sm font-semibold pb-3 border-b-2 border-[#C9A227] text-[#C9A227]">
+        <div className="flex items-center gap-6 mb-8 border-b border-white/10 overflow-x-auto">
+          <span className="text-sm font-semibold pb-3 border-b-2 border-[#C9A227] text-[#C9A227] whitespace-nowrap">
             Signups
           </span>
           <Link
             href="/admin/proposals"
-            className="text-sm text-[#B8B2A2] hover:text-[#C9A227] pb-3 transition"
+            className="text-sm text-[#B8B2A2] hover:text-[#C9A227] pb-3 transition whitespace-nowrap"
           >
             Fellowship Proposals
           </Link>
           <Link
             href="/admin/support"
-            className="text-sm text-[#B8B2A2] hover:text-[#C9A227] pb-3 transition"
+            className="text-sm text-[#B8B2A2] hover:text-[#C9A227] pb-3 transition whitespace-nowrap"
           >
             Support Tickets
+          </Link>
+          <Link
+            href="/admin/calls"
+            className="text-sm text-[#B8B2A2] hover:text-[#C9A227] pb-3 transition whitespace-nowrap"
+          >
+            Call Requests
+          </Link>
+          <Link
+            href="/admin/avatar"
+            className="text-sm text-[#B8B2A2] hover:text-[#C9A227] pb-3 transition whitespace-nowrap"
+          >
+            Avatar
           </Link>
         </div>
 

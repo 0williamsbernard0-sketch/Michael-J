@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import Nav from "@/components/Nav";
 import LockGate from "@/components/LockGate";
+import CallStatusButton from "@/components/CallStatusButton";
 import { useAuth } from "@/lib/auth-context";
 import { useLockModal } from "@/lib/lock-modal-context";
 
@@ -559,8 +560,8 @@ function Hero({ isMember }: { isMember: boolean }) {
           The MBJ Society
         </p>
         <h1
-        className="font-display font-extrabold text-4xl sm:text-5xl leading-[1.1] mb-5 max-w-2xl opacity-0"
-style={{ animation: mounted ? "mbj-fade-up 0.7s ease-out 0.15s forwards" : undefined }}
+          className="font-display font-extrabold text-4xl sm:text-5xl leading-[1.1] mb-5 max-w-2xl opacity-0"
+          style={{ animation: mounted ? "mbj-fade-up 0.7s ease-out 0.15s forwards" : undefined }}
         >
           More than a membership. A community of shared experiences.
         </h1>
@@ -595,6 +596,7 @@ style={{ animation: mounted ? "mbj-fade-up 0.7s ease-out 0.15s forwards" : undef
         >
           <LiveMembersBadge />
           <WelcomeMessageButton />
+          {isMember && <CallStatusButton />}
           {!isMember && (
             <Link href="/signup" className="text-xs text-[#B8B2A2] underline underline-offset-4">
               Join from $100/year

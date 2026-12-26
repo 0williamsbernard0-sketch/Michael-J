@@ -159,6 +159,12 @@ export default function AdminCallsPage() {
           <span className="text-sm font-semibold pb-3 border-b-2 border-[#C9A227] text-[#C9A227] whitespace-nowrap">
             Call Requests
           </span>
+          <Link
+            href="/admin/avatar"
+            className="text-sm text-[#B8B2A2] hover:text-[#C9A227] pb-3 transition whitespace-nowrap"
+          >
+            Avatar
+          </Link>
         </div>
 
         <div className="flex items-center justify-between mb-8">

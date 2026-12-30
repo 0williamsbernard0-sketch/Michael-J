@@ -241,6 +241,12 @@ export default function AdminCallsPage() {
 
                 {r.status === "scheduled" && (
                   <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-white/10">
+                    <Link
+                      href={`/admin/calls/${r.id}`}
+                      className="rounded-md bg-[#1F6F6B] text-[#F1ECDF] font-semibold px-4 py-2 text-xs hover:brightness-110 transition"
+                    >
+                      Start Call (Host)
+                    </Link>
                     <input
                       type="datetime-local"
                       value={scheduleDrafts[r.id] ?? ""}

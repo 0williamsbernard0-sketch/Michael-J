@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import Nav from "@/components/Nav";
 import LockGate from "@/components/LockGate";
 import { getSupabaseBrowser } from "@/lib/supabase-browser";
@@ -97,14 +98,21 @@ function CallRequestPanel() {
             {openRequest.status === "scheduled" ? "Callback Scheduled" : "Request Pending Review"}
           </p>
           {openRequest.status === "scheduled" && openRequest.scheduled_at ? (
-            <p className="text-sm leading-relaxed">
-              Your callback is scheduled for{" "}
-              <strong className="text-[#F1ECDF]">
-                {new Date(openRequest.scheduled_at).toLocaleString()}
-              </strong>
-              . Please be available at that time — you'll get a notification when the call
-              starts.
-            </p>
+            <div className="space-y-4">
+              <p className="text-sm leading-relaxed">
+                Your callback is scheduled for{" "}
+                <strong className="text-[#F1ECDF]">
+                  {new Date(openRequest.scheduled_at).toLocaleString()}
+                </strong>
+                . You can join starting 15 minutes before that time.
+              </p>
+              <Link
+                href={`/call/${openRequest.id}`}
+                className="inline-block rounded-md bg-[#C9A227] text-[#12151A] font-semibold uppercase tracking-wider text-xs px-6 py-3 hover:brightness-110 transition"
+              >
+                Join Call
+              </Link>
+            </div>
           ) : (
             <p className="text-sm text-[#B8B2A2] leading-relaxed">
               Your request is awaiting review. We'll email you as soon as a decision is made.

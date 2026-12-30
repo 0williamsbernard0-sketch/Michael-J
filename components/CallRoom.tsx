@@ -117,9 +117,20 @@ export default function CallRoom({ token, url, myLabel, remoteIdentities, onLeav
 
   return (
     <div className="space-y-4">
-      <div className="relative rounded-lg overflow-hidden border border-white/10 bg-black aspect-video">
+      {/*
+        FIX: the avatar track published by the Colab worker is 480x640 —
+        portrait, ratio 3:4 — not the landscape 16:9 "aspect-video" this
+        box used before. That mismatch, combined with object-cover, was
+        scaling the video up until it overflowed the box vertically,
+        cropping the top of the head off. aspect-[3/4] now matches the
+        real published shape, and object-contain is kept as a safety net:
+        even if the worker's resolution ever changes, the full frame will
+        always be visible (letterboxed if needed) rather than silently
+        cropped again.
+      */}
+      <div className="relative rounded-lg overflow-hidden border border-white/10 bg-black aspect-[3/4] max-w-md mx-auto">
         {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-        <video ref={remoteVideoRef} autoPlay playsInline className="w-full h-full object-cover" />
+        <video ref={remoteVideoRef} autoPlay playsInline className="w-full h-full object-contain" />
         <audio ref={remoteAudioRef} autoPlay />
         <p className="absolute bottom-2 left-3 text-xs text-white/80 bg-black/50 px-2 py-1 rounded">
           {connected ? remoteLabel : "Connecting…"}

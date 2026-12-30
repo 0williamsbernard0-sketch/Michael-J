@@ -7,6 +7,7 @@ import { getSupabaseBrowser } from "@/lib/supabase-browser";
 type CallStatus = "none" | "pending" | "scheduled";
 
 interface CallStatusState {
+  id: string | null;
   status: CallStatus;
   scheduledAt: string | null;
 }
@@ -17,13 +18,11 @@ interface CallStatusState {
  * directly (RLS-scoped to their email), same pattern as
  * app/calls/page.tsx.
  *
- * IMPORTANT: this only links through to the status page — it is NOT
- * a "join the call" control. There's no live video room yet (that's
- * the LiveKit piece, still unbuilt), so there is nothing to join.
- * Once that exists, this is the component to extend: add a "Join
- * Now" state that replaces the label/link below, active only inside
- * a short window around `scheduledAt` (e.g. ±5 minutes), pointing at
- * the actual call room route instead of /calls.
+ * Once scheduled, this links straight to /call/[id] (the live room) —
+ * /api/calls/[id]/token enforces the actual join window (15 min
+ * before scheduled_at through 2 hours after), so tapping this early
+ * just shows that page's "not time yet" message rather than failing
+ * silently.
  */
 export default function CallStatusButton() {
   const [state, setState] = useState<CallStatusState | null>(null);
@@ -34,7 +33,7 @@ export default function CallStatusButton() {
       const supabase = getSupabaseBrowser();
       const { data } = await supabase
         .from("call_requests")
-        .select("status, scheduled_at")
+        .select("id, status, scheduled_at")
         .in("status", ["pending", "scheduled"])
         .order("created_at", { ascending: false })
         .limit(1)
@@ -43,8 +42,8 @@ export default function CallStatusButton() {
       if (cancelled) return;
       setState(
         data
-          ? { status: data.status as CallStatus, scheduledAt: data.scheduled_at }
-          : { status: "none", scheduledAt: null }
+          ? { id: data.id, status: data.status as CallStatus, scheduledAt: data.scheduled_at }
+          : { id: null, status: "none", scheduledAt: null }
       );
     })();
     return () => {
@@ -68,10 +67,11 @@ export default function CallStatusButton() {
       : "Request a Call";
 
   const isActive = state.status !== "none";
+  const href = state.status === "scheduled" && state.id ? `/call/${state.id}` : "/calls";
 
   return (
     <Link
-      href="/calls"
+      href={href}
       className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold uppercase tracking-wider transition ${
         isActive
           ? "border-[#C9A227]/60 text-[#C9A227] hover:bg-[#C9A227]/10"

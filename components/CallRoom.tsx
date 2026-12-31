@@ -118,24 +118,32 @@ export default function CallRoom({ token, url, myLabel, remoteIdentities, onLeav
   return (
     <div className="space-y-4">
       {/*
-        FIX: the avatar track published by the Colab worker is 480x640 —
-        portrait, ratio 3:4 — not the landscape 16:9 "aspect-video" this
-        box used before. That mismatch, combined with object-cover, was
-        scaling the video up until it overflowed the box vertically,
-        cropping the top of the head off. aspect-[3/4] now matches the
-        real published shape, and object-contain is kept as a safety net:
-        even if the worker's resolution ever changes, the full frame will
-        always be visible (letterboxed if needed) rather than silently
-        cropped again.
+        aspect-[5/8] matches the narrower, more portrait frame requested
+        (close to a phone-selfie crop) rather than the avatar worker's
+        actual 480x640 (3:4) output. Because 3:4 is wider than 5:8,
+        object-contain will letterbox the video (thin empty bars above
+        and below) instead of cropping it — that's expected here, not a
+        bug: object-contain is kept because object-cover previously
+        cropped the top of the head off when the box and stream ratios
+        didn't match. To eliminate the letterboxing entirely, the
+        worker's own output resolution would need to actually render at
+        5:8, rather than fixing it here.
       */}
-      <div className="relative rounded-lg overflow-hidden border border-white/10 bg-black aspect-[3/4] max-w-md mx-auto">
+      <div className="relative rounded-lg overflow-hidden border border-white/10 bg-black aspect-[5/8] max-w-sm mx-auto">
         {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
         <video ref={remoteVideoRef} autoPlay playsInline className="w-full h-full object-contain" />
         <audio ref={remoteAudioRef} autoPlay />
         <p className="absolute bottom-2 left-3 text-xs text-white/80 bg-black/50 px-2 py-1 rounded">
           {connected ? remoteLabel : "Connecting…"}
         </p>
-        <div className="absolute top-2 right-2 w-28 aspect-video rounded-md overflow-hidden border border-white/20 bg-black">
+        {/*
+          Reference image shows the self-view inset as a PORTRAIT tile
+          with generously rounded "squircle" corners — matching the main
+          video's own shape, not a small landscape rectangle. Changed
+          aspect-video (16:9) -> aspect-[5/8] (same ratio as the main
+          frame) and rounded-md -> rounded-2xl to match.
+        */}
+        <div className="absolute top-2 right-2 w-28 aspect-[5/8] rounded-2xl overflow-hidden border border-white/20 bg-black">
           {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
           <video ref={localVideoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
         </div>

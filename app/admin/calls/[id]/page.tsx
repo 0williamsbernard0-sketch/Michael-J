@@ -115,6 +115,7 @@ export default function AdminCallPage() {
           <p className="text-sm text-[#B8B2A2]">Connecting…</p>
         ) : (
           <CallRoom
+            isHost
             token={data.token}
             url={data.url}
             myLabel="Host (your real feed)"

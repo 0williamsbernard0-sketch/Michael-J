@@ -13,9 +13,11 @@ interface CallRoomProps {
   /** Only these identities are subscribed to. Member page: ["avatar"]. */
   remoteIdentities: string[];
   onLeave?: () => void;
+  /** Set on the admin call page only: shows Host Identity and locks the raw feed. */
+  isHost?: boolean;
 }
 
-export default function CallRoom({ token, url, myLabel, remoteIdentities, onLeave }: CallRoomProps) {
+export default function CallRoom({ token, url, myLabel, remoteIdentities, onLeave, isHost }: CallRoomProps) {
   const localVideoRef = useRef<HTMLVideoElement>(null);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
   const remoteAudioRef = useRef<HTMLAudioElement>(null);
@@ -25,6 +27,8 @@ export default function CallRoom({ token, url, myLabel, remoteIdentities, onLeav
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [identity, setIdentity] = useState("");
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -59,13 +63,15 @@ export default function CallRoom({ token, url, myLabel, remoteIdentities, onLeav
         await room.connect(url, token, { autoSubscribe: false });
         if (!mounted) return;
 
+        setIdentity(room.localParticipant.identity);
+
         // People who were already in the room.
         room.remoteParticipants.forEach((p) =>
           p.trackPublications.forEach((pub) => want(pub as RemoteTrackPublication, p))
         );
 
         // The host's raw camera and mic may be received ONLY by the avatar worker.
-        if (room.localParticipant.identity === "host") {
+        if (isHost || room.localParticipant.identity === "host") {
           room.localParticipant.setTrackSubscriptionPermissions(false, [
             { participantIdentity: "avatar", allowAll: true },
           ]);
@@ -101,6 +107,16 @@ export default function CallRoom({ token, url, myLabel, remoteIdentities, onLeav
     setCamOn(!camOn);
   };
 
+  const copyIdentity = async () => {
+    try {
+      await navigator.clipboard.writeText(identity);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard blocked: the text can still be selected by hand.
+    }
+  };
+
   const leave = () => {
     roomRef.current?.disconnect();
     onLeave?.();
@@ -127,6 +143,18 @@ export default function CallRoom({ token, url, myLabel, remoteIdentities, onLeav
           {myLabel}
         </p>
       </div>
+
+      {isHost && identity && (
+        <div className="max-w-sm mx-auto flex items-center gap-2 rounded-md border border-white/20 p-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] uppercase tracking-wider opacity-60">Host Identity</p>
+            <code className="block break-all select-all text-sm">{identity}</code>
+          </div>
+          <button onClick={copyIdentity} className={button}>
+            {copied ? "Copied" : "Copy"}
+          </button>
+        </div>
+      )}
 
       <div className="flex gap-2 justify-center">
         <button onClick={toggleMic} className={button}>{micOn ? "Mute Mic" : "Unmute Mic"}</button>
